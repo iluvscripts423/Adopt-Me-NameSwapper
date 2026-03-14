@@ -1,0 +1,162 @@
+local Player = game:GetService("Players").LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local originalNames = {}
+
+local PetNameManager = {
+    currentName = "",
+    isEnabled = false,
+    gui = nil
+}
+
+local function updatePetProperties(petData, newName)
+    if petData and not originalNames[petData] then
+        if petData.properties and petData.properties.rp_name then
+            originalNames[petData] = petData.properties.rp_name
+        else
+            originalNames[petData] = ""
+        end
+    end
+    
+    if not petData.properties then
+        petData.properties = {}
+    end
+    
+    if newName ~= "" then
+        petData.properties.rp_name = newName
+    else
+        petData.properties.rp_name = originalNames[petData] or ""
+    end
+end
+
+local function applyNameToAllPets(name)
+    PetNameManager.currentName = name
+    PetNameManager.isEnabled = true
+    
+    local Loads = require(game.ReplicatedStorage.Fsys).load
+    local InventoryDB = Loads('InventoryDB')
+    
+    local inventory = Loads('ClientData').get('inventory')
+    
+    if inventory and inventory.pets then
+        for uniqueId, pet in pairs(inventory.pets) do
+            updatePetProperties(pet, name)
+        end
+    end
+end
+
+local function revertAllPetNames()
+    local Loads = require(game.ReplicatedStorage.Fsys).load
+    local inventory = Loads('ClientData').get('inventory')
+    
+    if inventory and inventory.pets then
+        for uniqueId, pet in pairs(inventory.pets) do
+            if pet.properties and originalNames[pet] then
+                pet.properties.rp_name = originalNames[pet]
+            end
+        end
+    end
+    
+    originalNames = {}
+    PetNameManager.isEnabled = false
+end
+
+local function createGUI()
+    if PetNameManager.gui and PetNameManager.gui.Parent then
+        PetNameManager.gui:Destroy()
+    end
+    
+    local screenUI = Instance.new("ScreenGui")
+    screenUI.Name = "PetNameManagerGUI"
+    screenUI.ResetOnSpawn = false
+    screenUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    
+    local mainFrame = Instance.new("Frame")
+    mainFrame.Name = "Main"
+    mainFrame.Size = UDim2.new(0, 300, 0, 180)
+    mainFrame.Position = UDim2.new(0.5, -150, 0.5, -90)
+    mainFrame.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+    mainFrame.BorderSizePixel = 0
+    mainFrame.Active = true
+    mainFrame.Draggable = true
+    
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(0, 8)
+    corner.Parent = mainFrame
+    
+    local titleBar = Instance.new("Frame")
+    titleBar.Name = "TitleBar"
+    titleBar.Size = UDim2.new(1, 0, 0, 30)
+    titleBar.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    titleBar.BorderSizePixel = 0
+    
+    local titleCorner = Instance.new("UICorner")
+    titleCorner.CornerRadius = UDim.new(0, 8)
+    titleCorner.Parent = titleBar
+    
+    local titleText = Instance.new("TextLabel")
+    titleText.Name = "Title"
+    titleText.Size = UDim2.new(1, -60, 1, 0)
+    titleText.Position = UDim2.new(0, 10, 0, 0)
+    titleText.BackgroundTransparency = 1
+    titleText.Text = "Pet Name Manager"
+    titleText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    titleText.TextSize = 14
+    titleText.Font = Enum.Font.GothamSemibold
+    titleText.TextXAlignment = Enum.TextXAlignment.Left
+    
+    local closeButton = Instance.new("TextButton")
+    closeButton.Name = "Close"
+    closeButton.Size = UDim2.new(0, 30, 0, 30)
+    closeButton.Position = UDim2.new(1, -30, 0, 0)
+    closeButton.BackgroundTransparency = 1
+    closeButton.Text = "×"
+    closeButton.TextColor3 = Color3.fromRGB(255, 100, 100)
+    closeButton.TextSize = 20
+    closeButton.Font = Enum.Font.GothamBold
+    
+    titleText.Parent = titleBar
+    closeButton.Parent = titleBar
+    titleBar.Parent = mainFrame
+    
+    local content = Instance.new("Frame")
+    content.Name = "Content"
+    content.Size = UDim2.new(1, -20, 1, -50)
+    content.Position = UDim2.new(0, 10, 0, 40)
+    content.BackgroundTransparency = 1
+    
+    local nameBox = Instance.new("TextBox")
+    nameBox.Name = "NameInput"
+    nameBox.Size = UDim2.new(1, 0, 0, 36)
+    nameBox.BackgroundColor3 = Color3.fromRGB(50, 50, 60)
+    nameBox.BorderSizePixel = 0
+    nameBox.Text = PetNameManager.currentName
+    nameBox.PlaceholderText = "Enter pet name..."
+    nameBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+    nameBox.TextSize = 14
+    nameBox.Font = Enum.Font.Gotham
+    nameBox.ClearTextOnFocus = false
+    
+    local boxCorner = Instance.new("UICorner")
+    boxCorner.CornerRadius = UDim.new(0, 6)
+    boxCorner.Parent = nameBox
+    
+    local boxPadding = Instance.new("UIPadding")
+    boxPadding.PaddingLeft = UDim.new(0, 10)
+    boxPadding.PaddingRight = UDim.new(0, 10)
+    boxPadding.Parent = nameBox
+    
+    local buttonRow = Instance.new("Frame")
+    buttonRow.Name = "Buttons"
+    buttonRow.Size = UDim2.new(1, 0, 0, 36)
+    buttonRow.Position = UDim2.new(0, 0, 0, 46)
+    buttonRow.BackgroundTransparency = 1
+    
+    local applyButton = Instance.new("TextButton")
+    applyButton.Name = "Apply"
+    applyButton.Size = UDim2.new(0.48, 0, 1, 0)
+    applyButton.Position = UDim2.new(0, 0, 0, 0)
+    applyButton.BackgroundColor3 = Color3.fromRGB(80, 180, 80)
+    applyButton.BorderSizePixel = 0
+    applyButton.Text = "APPLY"
